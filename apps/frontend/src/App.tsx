@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
+import { BookOpen, Mic } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { DemoTabs } from '@/components/DemoTabs';
+import { DocsPage } from '@/components/DocsPage';
 import { SourcesPanel } from '@/components/SourcesPanel';
 import { VoicePanel } from '@/components/VoicePanel';
 import { useVoiceSession } from '@/hooks/useVoiceSession';
@@ -15,6 +18,7 @@ export default function App() {
   const [demos, setDemos] = useState<PublicDemo[]>([]);
   const [selectedId, setSelectedId] = useState<DemoId | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [view, setView] = useState<'demo' | 'docs'>('demo');
 
   useEffect(() => {
     getDemos()
@@ -61,58 +65,97 @@ export default function App() {
               Fictional demo
             </Badge>
           </div>
-          <div className="hidden md:block text-xs uppercase tracking-wider text-muted-foreground">
-            Solandra Voice
+          <div className="flex items-center gap-2">
+            <Button
+              variant={view === 'demo' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => setView('demo')}
+              className="gap-1.5 cursor-pointer"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Demo</span>
+            </Button>
+            <Button
+              variant={view === 'docs' ? 'secondary' : 'ghost'}
+              size="sm"
+              onClick={() => {
+                voice.stop();
+                setView('docs');
+              }}
+              className="gap-1.5 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>How it works</span>
+            </Button>
+            <span className="hidden lg:inline-block text-xs uppercase tracking-wider text-muted-foreground pl-2 border-l">
+              Solandra Voice
+            </span>
           </div>
         </header>
 
-        <div className="max-w-6xl mx-auto px-4 md:px-10 pt-6">
-          {loadError ? (
-            <p className="text-sm text-destructive">{loadError}</p>
-          ) : (
-            currentDemo && (
-              <DemoTabs
-                demos={demos}
-                selectedId={currentDemo.id}
-                onSelect={(id) => setSelectedId(id)}
-              />
-            )
-          )}
-        </div>
+        {view === 'docs' ? (
+          <DocsPage theme={theme} onBackToDemo={() => setView('demo')} />
+        ) : (
+          <>
+            <div className="max-w-6xl mx-auto px-4 md:px-10 pt-6">
+              {loadError ? (
+                <p className="text-sm text-destructive">{loadError}</p>
+              ) : (
+                currentDemo && (
+                  <DemoTabs
+                    demos={demos}
+                    selectedId={currentDemo.id}
+                    onSelect={(id) => setSelectedId(id)}
+                  />
+                )
+              )}
+            </div>
 
-        {currentDemo && (
-          <main className="max-w-6xl mx-auto px-4 md:px-10 py-6 grid lg:grid-cols-5 gap-6">
-            <section className="lg:col-span-3">
-              <VoicePanel
-                demo={currentDemo}
-                theme={theme}
-                state={voice.state}
-                level={voice.level}
-                transcript={voice.transcript}
-                error={voice.error}
-                onStart={() => void voice.start()}
-                onStop={voice.stop}
-              />
-            </section>
+            {currentDemo && (
+              <main className="max-w-6xl mx-auto px-4 md:px-10 py-6 grid lg:grid-cols-5 gap-6">
+                <section className="lg:col-span-3">
+                  <VoicePanel
+                    demo={currentDemo}
+                    theme={theme}
+                    state={voice.state}
+                    level={voice.level}
+                    transcript={voice.transcript}
+                    error={voice.error}
+                    onStart={() => void voice.start()}
+                    onStop={voice.stop}
+                  />
+                </section>
 
-            <aside className="lg:col-span-2 flex flex-col gap-4">
-              <SourcesPanel
-                business={currentDemo.business}
-                theme={theme}
-                screen={voice.screen}
-                lastStatus={voice.lastStatus}
-              />
-              <Card className={cn('shadow-md', theme.footerCard)}>
-                <CardContent className="py-5 space-y-1">
-                  <div className="text-xs uppercase tracking-wider opacity-70">Powered by</div>
-                  <div className="font-semibold">Gemini Live · Solandra</div>
-                  <div className="text-xs opacity-75">
-                    Answers only from the business&apos;s own content. If it isn&apos;t there, Aria says so.
-                  </div>
-                </CardContent>
-              </Card>
-            </aside>
-          </main>
+                <aside className="lg:col-span-2 flex flex-col gap-4">
+                  <SourcesPanel
+                    business={currentDemo.business}
+                    theme={theme}
+                    screen={voice.screen}
+                    lastStatus={voice.lastStatus}
+                  />
+                  <Card className={cn('shadow-md', theme.footerCard)}>
+                    <CardContent className="py-5 space-y-2">
+                      <div className="text-xs uppercase tracking-wider opacity-70">Powered by</div>
+                      <div className="font-semibold">Gemini Live · Solandra</div>
+                      <div className="text-xs opacity-75">
+                        Answers only from the business&apos;s own content. If it isn&apos;t there, Aria says so.
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          voice.stop();
+                          setView('docs');
+                        }}
+                        className="text-xs underline underline-offset-4 opacity-90 hover:opacity-100 pt-1 inline-block cursor-pointer"
+                      >
+                        Read how it works →
+                      </button>
+                    </CardContent>
+                  </Card>
+                </aside>
+              </main>
+            )}
+          </>
         )}
       </div>
     </TooltipProvider>
